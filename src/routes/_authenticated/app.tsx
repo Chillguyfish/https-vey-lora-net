@@ -71,7 +71,7 @@ function AppPage() {
   return (
     <div className="mx-auto min-h-screen max-w-xl bg-background px-5 pb-32">
       <header className="flex items-center justify-between py-5">
-        <img src={logo.url} alt="Outlay" className="h-7 w-auto" />
+        <img src={logo.url} alt="Outlay" className="logo-mark h-7 w-auto" />
         <button onClick={signOut} aria-label="Sign out" className="rounded-full p-2 hover:bg-accent">
           <LogOut className="size-5" />
         </button>

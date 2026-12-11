@@ -43,7 +43,7 @@ function AuthPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-6">
       <div className="w-full max-w-sm text-center">
-        <Link to="/"><img src={logo.url} alt="Outlay" className="mx-auto h-10 w-auto" /></Link>
+        <Link to="/"><img src={logo.url} alt="Outlay" className="logo-mark mx-auto h-10 w-auto" /></Link>
         <h1 className="mt-10 text-3xl font-semibold tracking-tight">Welcome</h1>
         <p className="mt-2 text-muted-foreground">Sign in to keep your spending in sync on every device.</p>
         <div className="mt-8 space-y-3">
