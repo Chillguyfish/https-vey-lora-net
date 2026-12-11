@@ -8,6 +8,13 @@
       "when": 1797006777420,
       "tag": "0000_create_expenses_and_budgets",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797007402353,
+      "tag": "0001_harden_expense_inputs",
+      "breakpoints": true
     }
   ]
 }

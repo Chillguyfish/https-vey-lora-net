@@ -215,7 +215,7 @@ function AddExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label htmlFor="note">Note</Label>
-              <Input id="note" placeholder="Optional" value={note} onChange={(e) => setNote(e.target.value)} className="mt-1.5" />
+              <Input id="note" maxLength={200} placeholder="Optional" value={note} onChange={(e) => setNote(e.target.value)} className="mt-1.5" />
             </div>
             <div>
               <Label htmlFor="date">Date</Label>
