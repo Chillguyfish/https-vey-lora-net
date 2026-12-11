@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Expenses and budgets live in Cloud tables `expenses` and `budgets`, owner-only RLS; the browser reads/writes them directly with the Supabase client (RLS enforces ownership).
+- Money summaries (month totals, categories, budget left, monthly trend) live in `src/lib/expenses.ts` with tests in `src/test/expenses.test.ts`; keep calculations out of components.
+- The tracker sits at `/app` under `_authenticated`; sign-in is Google and Lovable at `/auth`.
