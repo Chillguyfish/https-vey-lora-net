@@ -1,16 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, LogOut, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, LogOut, Plus, Repeat, Search, SlidersHorizontal, X } from "lucide-react";
+import { z } from "zod";
 import { Bar, BarChart, ResponsiveContainer, XAxis } from "recharts";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ExpenseDialog, SettingsDialog } from "@/components/outlay/dialogs";
 import { Progress } from "@/components/ui/progress";
 import {
-  budgetQuery, CATEGORIES, expensesQuery, formatMoney, monthlyTotals, summarizeMonth,
+  budgetQuery, CATEGORIES, categoryBudgetsQuery, categoryStatus, expensesQuery, filterExpenses, formatMoney,
+  monthlyTotals, recurringQuery, summarizeMonth, toCsv, type Expense,
 } from "@/lib/expenses";
 import logo from "@/assets/outlay-logo.png.asset.json";
 
@@ -25,8 +24,14 @@ export const Route = createFileRoute("/_authenticated/app")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: z.object({ q: z.string().optional(), cat: z.string().optional() }),
   loader: ({ context }) =>
-    Promise.all([context.queryClient.ensureQueryData(expensesQuery), context.queryClient.ensureQueryData(budgetQuery)]),
+    Promise.all([
+      context.queryClient.ensureQueryData(expensesQuery),
+      context.queryClient.ensureQueryData(budgetQuery),
+      context.queryClient.ensureQueryData(categoryBudgetsQuery),
+      context.queryClient.ensureQueryData(recurringQuery),
+    ]),
   errorComponent: () => <p className="p-10 text-center">Couldn't load your spending. Please refresh.</p>,
   notFoundComponent: () => <p className="p-10 text-center">Not found.</p>,
   component: AppPage,
@@ -43,23 +48,47 @@ const monthLabel = (m: string, short = false) =>
 function AppPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const routeNavigate = Route.useNavigate();
+  const { q, cat } = Route.useSearch();
   const { data: expenses } = useSuspenseQuery(expensesQuery);
-  const { data: budget } = useSuspenseQuery(budgetQuery);
+  const { data: settings } = useSuspenseQuery(budgetQuery);
+  const { data: catBudgets } = useSuspenseQuery(categoryBudgetsQuery);
+  const { data: recurring } = useSuspenseQuery(recurringQuery);
+  const { budget, currency } = settings;
+  const money = (n: number) => formatMoney(n, currency);
   const [month, setMonth] = useState(today().slice(0, 7));
-  const [adding, setAdding] = useState(false);
-  const [editingBudget, setEditingBudget] = useState(false);
+  const [editing, setEditing] = useState<Expense | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const s = useMemo(() => summarizeMonth(expenses, month, budget), [expenses, month, budget]);
   const trend = useMemo(() => monthlyTotals(expenses, month, 6), [expenses, month]);
+  const searching = Boolean(q?.trim() || cat);
+  // Searching looks across every month; otherwise show the selected month.
+  const shown = useMemo(() => (searching ? filterExpenses(expenses, q, cat) : s.items), [searching, expenses, q, cat, s.items]);
+  const shownTotal = shown.reduce((sum, e) => sum + e.amount, 0);
+  const warnings = s.categories.filter((c) => ["near", "over"].includes(categoryStatus(c.amount, catBudgets[c.category])));
 
-  const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("expenses").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: expensesQuery.queryKey }),
-    onError: () => toast.error("Couldn't delete. Try again."),
-  });
+  const setSearch = (next: { q?: string; cat?: string }) =>
+    routeNavigate({ to: ".", search: (prev) => {
+      const merged = { ...prev, ...next };
+      return { ...(merged.q ? { q: merged.q } : {}), ...(merged.cat ? { cat: merged.cat } : {}) };
+    }, replace: true });
+
+  function openExpense(e: Expense | null) { setEditing(e); setDialogOpen(true); }
+
+  function exportCsv() {
+    const list = searching ? shown : expenses;
+    const blob = new Blob([toCsv(list, currency)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `outlay-expenses-${today()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   async function signOut() {
     await qc.cancelQueries();
@@ -68,31 +97,35 @@ function AppPage() {
     navigate({ to: "/auth", replace: true });
   }
 
+  const iconBtn = "rounded-full p-2 hover:bg-accent";
+
   return (
     <div className="mx-auto min-h-screen max-w-xl bg-background px-5 pb-32">
       <header className="flex items-center justify-between py-5">
         <img src={logo.url} alt="Outlay" className="logo-mark h-7 w-auto" />
-        <button onClick={signOut} aria-label="Sign out" className="rounded-full p-2 hover:bg-accent">
-          <LogOut className="size-5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button onClick={exportCsv} aria-label="Download spreadsheet" title="Download spreadsheet" className={iconBtn}><Download className="size-5" /></button>
+          <button onClick={() => setSettingsOpen(true)} aria-label="Budgets and settings" title="Budgets and settings" className={iconBtn}><SlidersHorizontal className="size-5" /></button>
+          <button onClick={signOut} aria-label="Sign out" title="Sign out" className={iconBtn}><LogOut className="size-5" /></button>
+        </div>
       </header>
 
       <div className="flex items-center justify-between">
-        <button aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className="rounded-full p-2 hover:bg-accent"><ChevronLeft className="size-5" /></button>
+        <button aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className={iconBtn}><ChevronLeft className="size-5" /></button>
         <h1 className="text-base font-medium">{monthLabel(month)}</h1>
-        <button aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))} className="rounded-full p-2 hover:bg-accent"><ChevronRight className="size-5" /></button>
+        <button aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))} className={iconBtn}><ChevronRight className="size-5" /></button>
       </div>
 
       <section className="mt-6 text-center">
         <p className="text-sm text-muted-foreground">Spent this month</p>
-        <p className="mt-1 text-6xl font-semibold tracking-tight" data-testid="month-total">{formatMoney(s.total)}</p>
-        <button onClick={() => setEditingBudget(true)} className="mt-6 w-full rounded-2xl border border-border p-4 text-left hover:bg-accent">
+        <p className="mt-1 text-6xl font-semibold tracking-tight" data-testid="month-total">{money(s.total)}</p>
+        <button onClick={() => setSettingsOpen(true)} className="mt-6 w-full rounded-2xl border border-border p-4 text-left hover:bg-accent">
           {budget > 0 ? (
             <>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Budget {formatMoney(budget)}</span>
+                <span className="text-muted-foreground">Budget {money(budget)}</span>
                 <span className={s.overBudget ? "font-medium text-destructive" : "font-medium"}>
-                  {s.overBudget ? `${formatMoney(-s.remaining)} over` : `${formatMoney(s.remaining)} left`}
+                  {s.overBudget ? `${money(-s.remaining)} over` : `${money(s.remaining)} left`}
                 </span>
               </div>
               <Progress value={s.usedPct} className="mt-3 h-2" />
@@ -101,6 +134,19 @@ function AppPage() {
             <span className="text-sm text-muted-foreground">Set a monthly budget →</span>
           )}
         </button>
+        {warnings.length > 0 && (
+          <div role="status" className="mt-3 space-y-1 rounded-2xl border border-destructive/40 p-3 text-left text-sm">
+            {warnings.map((w) => {
+              const limit = catBudgets[w.category] ?? 0;
+              const over = categoryStatus(w.amount, limit) === "over";
+              return (
+                <p key={w.category} className={over ? "text-destructive" : ""}>
+                  {over ? `${w.category} is ${money(w.amount - limit)} over its ${money(limit)} limit` : `${w.category} is at ${Math.round((w.amount / limit) * 100)}% of its ${money(limit)} limit`}
+                </p>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section className="mt-8">
@@ -119,35 +165,72 @@ function AppPage() {
         <section className="mt-8">
           <h2 className="text-sm font-medium text-muted-foreground">By category</h2>
           <ul className="mt-3 space-y-3">
-            {s.categories.map((c) => (
-              <li key={c.category}>
-                <div className="flex justify-between text-sm"><span>{c.category}</span><span className="font-medium">{formatMoney(c.amount)}</span></div>
-                <div className="mt-1.5 h-1.5 rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${(c.amount / s.total) * 100}%` }} />
-                </div>
-              </li>
-            ))}
+            {s.categories.map((c) => {
+              const limit = catBudgets[c.category];
+              const status = categoryStatus(c.amount, limit);
+              const pct = limit ? Math.min(100, (c.amount / limit) * 100) : (c.amount / s.total) * 100;
+              return (
+                <li key={c.category}>
+                  <button onClick={() => setSearch({ cat: c.category })} className="w-full text-left">
+                    <div className="flex justify-between text-sm">
+                      <span>{c.category}</span>
+                      <span className={status === "over" ? "font-medium text-destructive" : "font-medium"}>
+                        {money(c.amount)}{limit ? <span className="text-muted-foreground"> / {money(limit)}</span> : null}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 rounded-full bg-muted">
+                      <div className={`h-full rounded-full ${status === "over" ? "bg-destructive" : "bg-primary"}`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
 
       <section className="mt-8">
-        <h2 className="text-sm font-medium text-muted-foreground">Spending</h2>
-        {s.items.length === 0 ? (
-          <p className="mt-6 text-center text-muted-foreground">Nothing yet this month. Tap + to add your first expense.</p>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-medium text-muted-foreground">{searching ? "Search results" : "Spending"}</h2>
+          {recurring.length > 0 && (
+            <button onClick={() => setSettingsOpen(true)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+              <Repeat className="size-3.5" /> {recurring.length} monthly
+            </button>
+          )}
+        </div>
+        <div className="relative mt-3">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            aria-label="Search expenses"
+            placeholder="Search all expenses"
+            value={q ?? ""}
+            onChange={(e) => setSearch({ q: e.target.value })}
+            className="h-11 w-full rounded-full border border-border bg-transparent pl-10 pr-10 text-sm outline-hidden focus:border-ring"
+          />
+          {q && <button aria-label="Clear search" onClick={() => setSearch({ q: "" })} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 hover:bg-accent"><X className="size-4" /></button>}
+        </div>
+        <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
+          <button onClick={() => setSearch({ cat: "" })} aria-pressed={!cat} className={`shrink-0 rounded-full border px-3 py-1 text-xs ${!cat ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>All</button>
+          {CATEGORIES.map((c) => (
+            <button key={c} onClick={() => setSearch({ cat: cat === c ? "" : c })} aria-pressed={cat === c}
+              className={`shrink-0 rounded-full border px-3 py-1 text-xs ${cat === c ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{c}</button>
+          ))}
+        </div>
+        {searching && <p className="mt-3 text-xs text-muted-foreground">{shown.length} found · {money(shownTotal)} across all months</p>}
+        {shown.length === 0 ? (
+          <p className="mt-6 text-center text-muted-foreground">{searching ? "No expenses match." : "Nothing yet this month. Tap + to add your first expense."}</p>
         ) : (
           <ul className="mt-2 divide-y divide-border">
-            {s.items.map((e) => (
-              <li key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{e.note || e.category}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {e.category} · {new Date(`${e.spent_on}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })}
-                  </p>
-                </div>
-                <span className="font-medium">{formatMoney(e.amount)}</span>
-                <button aria-label={`Delete ${e.note || e.category}`} onClick={() => remove.mutate(e.id)} className="rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <Trash2 className="size-4" />
+            {shown.map((e) => (
+              <li key={e.id}>
+                <button onClick={() => openExpense(e)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-left hover:opacity-80">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{e.note || e.category}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {e.category} · {new Date(`${e.spent_on}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(searching ? { year: "numeric" } : {}), timeZone: "UTC" })}
+                    </p>
+                  </div>
+                  <span className="font-medium">{money(e.amount)}</span>
                 </button>
               </li>
             ))}
@@ -156,105 +239,15 @@ function AppPage() {
       </section>
 
       <button
-        onClick={() => setAdding(true)}
+        onClick={() => openExpense(null)}
         aria-label="Add expense"
         className="fixed bottom-8 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
       >
         <Plus className="size-7" />
       </button>
 
-      <AddExpenseDialog open={adding} onOpenChange={setAdding} />
-      <BudgetDialog open={editingBudget} onOpenChange={setEditingBudget} current={budget} />
+      <ExpenseDialog open={dialogOpen} onOpenChange={setDialogOpen} expense={editing} />
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} budget={budget} currency={currency} categoryBudgets={catBudgets} recurring={recurring} />
     </div>
-  );
-}
-
-function AddExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const qc = useQueryClient();
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState<string>("Food");
-  const [note, setNote] = useState("");
-  const [date, setDate] = useState(today());
-
-  const add = useMutation({
-    mutationFn: async () => {
-      const value = Number(amount.replace(",", "."));
-      if (!(value > 0)) throw new Error("amount");
-      const { error } = await supabase.from("expenses").insert({ amount: value, category, note: note.trim() || null, spent_on: date });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: expensesQuery.queryKey });
-      setAmount(""); setNote(""); setDate(today());
-      onOpenChange(false);
-      toast.success("Expense added");
-    },
-    onError: (e) => toast.error(e instanceof Error && e.message === "amount" ? "Enter an amount above 0." : "Couldn't save. Try again."),
-  });
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader><DialogTitle>Add expense</DialogTitle></DialogHeader>
-        <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="space-y-5">
-          <div>
-            <Label htmlFor="amount">Amount</Label>
-            <Input id="amount" inputMode="decimal" autoFocus placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1.5 h-14 text-2xl font-semibold" />
-          </div>
-          <div>
-            <Label>Category</Label>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              {CATEGORIES.map((c) => (
-                <button type="button" key={c} onClick={() => setCategory(c)} aria-pressed={category === c}
-                  className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${category === c ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`}>
-                  {c}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="note">Note</Label>
-              <Input id="note" maxLength={200} placeholder="Optional" value={note} onChange={(e) => setNote(e.target.value)} className="mt-1.5" />
-            </div>
-            <div>
-              <Label htmlFor="date">Date</Label>
-              <Input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1.5" />
-            </div>
-          </div>
-          <button type="submit" disabled={add.isPending} className="h-12 w-full rounded-full bg-primary font-medium text-primary-foreground disabled:opacity-60">
-            {add.isPending ? "Saving…" : "Save expense"}
-          </button>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function BudgetDialog({ open, onOpenChange, current }: { open: boolean; onOpenChange: (o: boolean) => void; current: number }) {
-  const qc = useQueryClient();
-  const [value, setValue] = useState(current ? String(current) : "");
-  const save = useMutation({
-    mutationFn: async () => {
-      const n = Number(value.replace(",", ".") || "0");
-      if (!(n >= 0)) throw new Error("amount");
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) throw new Error("auth");
-      const { error } = await supabase.from("budgets").upsert({ user_id: u.user.id, monthly_amount: n, updated_at: new Date().toISOString() });
-      if (error) throw error;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: budgetQuery.queryKey }); onOpenChange(false); toast.success("Budget saved"); },
-    onError: () => toast.error("Couldn't save the budget."),
-  });
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader><DialogTitle>Monthly budget</DialogTitle></DialogHeader>
-        <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-5">
-          <Input aria-label="Monthly budget" inputMode="decimal" placeholder="0.00" value={value} onChange={(e) => setValue(e.target.value)} className="h-14 text-2xl font-semibold" />
-          <button type="submit" disabled={save.isPending} className="h-12 w-full rounded-full bg-primary font-medium text-primary-foreground disabled:opacity-60">Save budget</button>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

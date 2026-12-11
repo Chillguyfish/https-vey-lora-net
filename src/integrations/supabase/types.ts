@@ -16,19 +16,41 @@ export type Database = {
     Tables: {
       budgets: {
         Row: {
+          currency: string
           monthly_amount: number
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          currency?: string
           monthly_amount?: number
           updated_at?: string
           user_id?: string
         }
         Update: {
+          currency?: string
           monthly_amount?: number
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      category_budgets: {
+        Row: {
+          amount: number
+          category: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
           user_id?: string
         }
         Relationships: []
@@ -64,12 +86,49 @@ export type Database = {
         }
         Relationships: []
       }
+      recurring_expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          day_of_month: number
+          id: string
+          next_month: string
+          note: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          day_of_month: number
+          id?: string
+          next_month?: string
+          note?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          day_of_month?: number
+          id?: string
+          next_month?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      apply_recurring_expenses: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

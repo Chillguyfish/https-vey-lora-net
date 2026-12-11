@@ -24,6 +24,8 @@ export type Expense = {
 export const expensesQuery = queryOptions({
   queryKey: ["expenses"],
   queryFn: async (): Promise<Expense[]> => {
+    // Add any recurring expenses that have come due before reading.
+    await supabase.rpc("apply_recurring_expenses");
     const { data, error } = await supabase
       .from("expenses")
       .select("id, amount, category, note, spent_on")
@@ -34,14 +36,67 @@ export const expensesQuery = queryOptions({
   },
 });
 
+export const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "CAD", "AUD", "JPY", "INR", "BRL", "MXN"] as const;
+
+export type Settings = { budget: number; currency: string };
+
 export const budgetQuery = queryOptions({
   queryKey: ["budget"],
-  queryFn: async (): Promise<number> => {
-    const { data, error } = await supabase.from("budgets").select("monthly_amount").maybeSingle();
+  queryFn: async (): Promise<Settings> => {
+    const { data, error } = await supabase.from("budgets").select("monthly_amount, currency").maybeSingle();
     if (error) throw error;
-    return data ? Number(data.monthly_amount) : 0;
+    return { budget: data ? Number(data.monthly_amount) : 0, currency: data?.currency ?? "EUR" };
   },
 });
+
+export const categoryBudgetsQuery = queryOptions({
+  queryKey: ["category-budgets"],
+  queryFn: async (): Promise<Record<string, number>> => {
+    const { data, error } = await supabase.from("category_budgets").select("category, amount");
+    if (error) throw error;
+    return Object.fromEntries(data.map((r) => [r.category, Number(r.amount)]));
+  },
+});
+
+export type Recurring = { id: string; amount: number; category: string; note: string | null; day_of_month: number };
+
+export const recurringQuery = queryOptions({
+  queryKey: ["recurring"],
+  queryFn: async (): Promise<Recurring[]> => {
+    const { data, error } = await supabase
+      .from("recurring_expenses")
+      .select("id, amount, category, note, day_of_month")
+      .order("day_of_month");
+    if (error) throw error;
+    return data.map((r) => ({ ...r, amount: Number(r.amount) }));
+  },
+});
+
+/** Spending against a category limit: "near" from 80% of the limit, "over" above it. */
+export function categoryStatus(spent: number, limit: number | undefined): "none" | "ok" | "near" | "over" {
+  if (!limit || limit <= 0) return "none";
+  if (spent > limit) return "over";
+  if (spent >= limit * 0.8) return "near";
+  return "ok";
+}
+
+/** Matches note or category text (case-insensitive) and an optional exact category. */
+export function filterExpenses(list: Expense[], q: string | undefined, cat: string | undefined) {
+  const needle = (q ?? "").trim().toLowerCase();
+  return list.filter(
+    (e) =>
+      (!cat || e.category === cat) &&
+      (!needle || (e.note ?? "").toLowerCase().includes(needle) || e.category.toLowerCase().includes(needle)),
+  );
+}
+
+const csvCell = (v: string) => (/[",\n\r]/.test(v) || /^[=+\-@]/.test(v) ? `"${(/^[=+\-@]/.test(v) ? "'" : "") + v.replace(/"/g, '""')}"` : v);
+
+export function toCsv(list: Expense[], currency: string) {
+  const rows = [["Date", "Category", "Note", "Amount", "Currency"]];
+  for (const e of list) rows.push([e.spent_on, e.category, e.note ?? "", e.amount.toFixed(2), currency]);
+  return rows.map((r) => r.map(csvCell).join(",")).join("\n");
+}
 
 /** "YYYY-MM" key of a "YYYY-MM-DD" date. */
 export const monthKey = (date: string) => date.slice(0, 7);
@@ -72,5 +127,5 @@ export function monthlyTotals(expenses: Expense[], month: string, count = 6) {
   return out;
 }
 
-export const formatMoney = (n: number) =>
-  new Intl.NumberFormat(undefined, { style: "currency", currency: "EUR" }).format(n);
+export const formatMoney = (n: number, currency = "EUR") =>
+  new Intl.NumberFormat(undefined, { style: "currency", currency }).format(n);

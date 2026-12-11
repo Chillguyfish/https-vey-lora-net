@@ -28,3 +28,30 @@ describe("monthlyTotals", () => {
     expect(t).toEqual([{ month: "2026-10", total: 0 }, { month: "2026-11", total: 99 }, { month: "2026-12", total: 55.3 }]);
   });
 });
+
+import { categoryStatus, filterExpenses, toCsv } from "@/lib/expenses";
+
+describe("categoryStatus", () => {
+  it("warns from 80% and flags over the limit", () => {
+    expect(categoryStatus(239, 300)).toBe("ok");
+    expect(categoryStatus(240, 300)).toBe("near");
+    expect(categoryStatus(301, 300)).toBe("over");
+    expect(categoryStatus(50, undefined)).toBe("none");
+  });
+});
+
+describe("filterExpenses", () => {
+  const list = [e(5, "Food", "2026-12-01"), { ...e(9, "Fun", "2026-12-02"), note: "Cinema" }];
+  it("searches notes and filters by category", () => {
+    expect(filterExpenses(list, "cine", undefined)).toHaveLength(1);
+    expect(filterExpenses(list, undefined, "Food")).toHaveLength(1);
+    expect(filterExpenses(list, "cine", "Food")).toHaveLength(0);
+  });
+});
+
+describe("toCsv", () => {
+  it("quotes commas and neutralises formulas", () => {
+    const csv = toCsv([{ ...e(3, "Food", "2026-12-01"), note: "=SUM(A1), lunch" }], "EUR");
+    expect(csv.split("\n")[1]).toBe(`2026-12-01,Food,"'=SUM(A1), lunch",3.00,EUR`);
+  });
+});

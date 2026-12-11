@@ -15,6 +15,13 @@
       "when": 1797007402353,
       "tag": "0001_harden_expense_inputs",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797007678252,
+      "tag": "0002_recurring_category_budgets_currency",
+      "breakpoints": true
     }
   ]
 }
