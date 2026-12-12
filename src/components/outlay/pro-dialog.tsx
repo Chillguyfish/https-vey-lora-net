@@ -23,7 +23,7 @@ function loadPayPal(): Promise<PayPalNS> {
   if (w.paypal) return Promise.resolve(w.paypal);
   sdk ??= new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = `https://www.paypal.com/sdk/js?client-id=${import.meta.env.VITE_LOVABLE_CONNECTOR_PAYPAL_CLIENT_ID}&currency=${PRO_CURRENCY}&intent=capture`;
+    s.src = `https://www.paypal.com/sdk/js?client-id=${import.meta.env["VITE_LOVABLE_CONNECTOR_PAYPAL_CLIENT_ID"]}&currency=${PRO_CURRENCY}&intent=capture`;
     s.onload = () => (w.paypal ? resolve(w.paypal) : reject(new Error("PayPal failed to load")));
     s.onerror = () => { sdk = null; reject(new Error("PayPal failed to load")); };
     document.head.appendChild(s);
