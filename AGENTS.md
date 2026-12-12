@@ -35,3 +35,4 @@ use the editor.
 - The tracker sits at `/app` under `_authenticated`; sign-in is Google and Lovable at `/auth`.
 - Recurring expenses are materialized by the `apply_recurring_expenses()` database function (security invoker), called before each expenses read; no cron job.
 - Expense search/category filter live in the `/app` URL (`q`, `cat`); CSV export is built in the browser by `toCsv` (formula-safe).
+- Bank-message import: `parseBankMessages` server fn (src/lib/import.functions.ts, auth-required) uses the AI Gateway to extract drafts; the browser saves confirmed drafts via RLS. Why: user reviews before anything is written.

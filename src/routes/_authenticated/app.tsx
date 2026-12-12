@@ -1,11 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, LogOut, Plus, Repeat, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Inbox, LogOut, Plus, Repeat, Search, SlidersHorizontal, X } from "lucide-react";
 import { z } from "zod";
 import { Bar, BarChart, ResponsiveContainer, XAxis } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { ExpenseDialog, SettingsDialog } from "@/components/outlay/dialogs";
+import { ImportDialog } from "@/components/outlay/import-dialog";
 import { Progress } from "@/components/ui/progress";
 import {
   budgetQuery, CATEGORIES, categoryBudgetsQuery, categoryStatus, expensesQuery, filterExpenses, formatMoney,
@@ -59,6 +60,7 @@ function AppPage() {
   const [editing, setEditing] = useState<Expense | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const s = useMemo(() => summarizeMonth(expenses, month, budget), [expenses, month, budget]);
   const trend = useMemo(() => monthlyTotals(expenses, month, 6), [expenses, month]);
@@ -103,6 +105,7 @@ function AppPage() {
       <header className="flex items-center justify-between py-5">
         <span className="text-xl font-semibold tracking-tight">Veylora</span>
         <div className="flex items-center gap-1">
+          <button onClick={() => setImportOpen(true)} aria-label="Import from bank messages" title="Import from bank messages" className={iconBtn}><Inbox className="size-5" /></button>
           <button onClick={exportCsv} aria-label="Download spreadsheet" title="Download spreadsheet" className={iconBtn}><Download className="size-5" /></button>
           <button onClick={() => setSettingsOpen(true)} aria-label="Budgets and settings" title="Budgets and settings" className={iconBtn}><SlidersHorizontal className="size-5" /></button>
           <button onClick={signOut} aria-label="Sign out" title="Sign out" className={iconBtn}><LogOut className="size-5" /></button>
@@ -246,6 +249,7 @@ function AppPage() {
       </button>
 
       <ExpenseDialog open={dialogOpen} onOpenChange={setDialogOpen} expense={editing} />
+      <ImportDialog open={importOpen} onOpenChange={setImportOpen} currency={currency} />
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} budget={budget} currency={currency} categoryBudgets={catBudgets} recurring={recurring} />
     </div>
   );
