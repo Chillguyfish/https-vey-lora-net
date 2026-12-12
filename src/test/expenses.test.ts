@@ -55,3 +55,16 @@ describe("toCsv", () => {
     expect(csv.split("\n")[1]).toBe(`2026-12-01,Food,"'=SUM(A1), lunch",3.00,EUR`);
   });
 });
+
+import { extendProUntil, isPro } from "@/lib/billing";
+describe("Pro plan", () => {
+  it("a payment adds one month from now when not Pro", () => {
+    expect(extendProUntil(null, new Date("2026-01-15T00:00:00Z")).toISOString()).toBe("2026-02-15T00:00:00.000Z");
+  });
+  it("a payment while Pro extends from the current end", () => {
+    expect(extendProUntil("2026-03-01T00:00:00Z", new Date("2026-02-20T00:00:00Z")).toISOString()).toBe("2026-04-01T00:00:00.000Z");
+  });
+  it("Pro ends after its end date", () => {
+    expect(isPro("2026-01-01T00:00:00Z", new Date("2026-01-02T00:00:00Z"))).toBe(false);
+  });
+});

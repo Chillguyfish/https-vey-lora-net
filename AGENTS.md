@@ -36,3 +36,4 @@ use the editor.
 - Recurring expenses are materialized by the `apply_recurring_expenses()` database function (security invoker), called before each expenses read; no cron job.
 - Expense search/category filter live in the `/app` URL (`q`, `cat`); CSV export is built in the browser by `toCsv` (formula-safe).
 - Bank-message import: `parseBankMessages` server fn (src/lib/import.functions.ts, auth-required) uses the AI Gateway to extract drafts; the browser saves confirmed drafts via RLS. Why: user reviews before anything is written.
+- Pro plan: PayPal (connector gateway) orders created/captured in `src/lib/billing.functions.ts`; server verifies custom_id=user and amount, then writes `subscriptions.pro_until` with the admin client. Browser can only read its own row. Why: users must not grant themselves Pro.

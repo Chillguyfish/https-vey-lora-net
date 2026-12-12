@@ -120,6 +120,31 @@ export type Database = {
         }
         Relationships: []
       }
+      subscriptions: {
+        Row: {
+          last_paypal_capture_id: string | null
+          plan: string
+          pro_until: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_paypal_capture_id?: string | null
+          plan?: string
+          pro_until: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          last_paypal_capture_id?: string | null
+          plan?: string
+          pro_until?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

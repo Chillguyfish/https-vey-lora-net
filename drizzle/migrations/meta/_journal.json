@@ -22,6 +22,13 @@
       "when": 1797007678252,
       "tag": "0002_recurring_category_budgets_currency",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797083611894,
+      "tag": "0003_create_subscriptions",
+      "breakpoints": true
     }
   ]
 }
