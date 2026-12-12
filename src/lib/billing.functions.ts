@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { paypal } from "./paypal.server";
-import { extendProUntil, PRO_CURRENCY, PRO_PRICE } from "./billing";
+import { extendProUntil, isCompletedProCapture, PRO_CURRENCY, PRO_PRICE } from "./billing";
 
 // Creates a PayPal order for one month of Veylora Pro, tied to the signed-in user.
 export const createProOrder = createServerFn({ method: "POST" })
@@ -17,7 +17,8 @@ export const createProOrder = createServerFn({ method: "POST" })
         application_context: { brand_name: "Veylora", shipping_preference: "NO_SHIPPING" },
       }),
     });
-    return { id: order.id as string };
+    if (typeof order.id !== "string") throw new Error("PayPal did not return an order.");
+    return { id: order.id };
   });
 
 // Captures the approved order on the server and grants a month of Pro.
@@ -29,13 +30,15 @@ export const captureProOrder = createServerFn({ method: "POST" })
     const unit = order.purchase_units?.[0];
     if (unit?.custom_id !== context.userId || unit?.amount?.value !== PRO_PRICE || unit?.amount?.currency_code !== PRO_CURRENCY)
       throw new Error("This payment doesn't match your account.");
+    if (order.status !== "COMPLETED" && order.status !== "APPROVED") return { ok: false, proUntil: null as string | null };
     const done = order.status === "COMPLETED" ? order
       : await paypal(`/v2/checkout/orders/${data.orderId}/capture`, { method: "POST", headers: { "PayPal-Request-Id": `cap-${data.orderId}` } });
     const capture = done.purchase_units?.[0]?.payments?.captures?.[0];
-    if (done.status !== "COMPLETED" || capture?.status !== "COMPLETED") return { ok: false, proUntil: null as string | null };
+    if (done.status !== "COMPLETED" || !isCompletedProCapture(capture)) return { ok: false, proUntil: null as string | null };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: cur } = await supabaseAdmin.from("subscriptions").select("pro_until, last_paypal_capture_id").eq("user_id", context.userId).maybeSingle();
+    const { data: cur, error: readError } = await supabaseAdmin.from("subscriptions").select("pro_until, last_paypal_capture_id").eq("user_id", context.userId).maybeSingle();
+    if (readError) throw new Error("Payment received but checking your subscription failed. Check payment status again.");
     if (cur && cur.last_paypal_capture_id === capture.id) return { ok: true, proUntil: cur.pro_until as string | null };
     const proUntil = extendProUntil(cur?.pro_until ?? null).toISOString();
     const { error } = await supabaseAdmin.from("subscriptions").upsert({ user_id: context.userId, plan: "pro", pro_until: proUntil, last_paypal_capture_id: capture.id, updated_at: new Date().toISOString() });

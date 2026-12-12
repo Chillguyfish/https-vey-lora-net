@@ -38,3 +38,5 @@ use the editor.
 - Bank-message import: `parseBankMessages` server fn (src/lib/import.functions.ts, auth-required) uses the AI Gateway to extract drafts; the browser saves confirmed drafts via RLS. Why: user reviews before anything is written.
 - Pro plan: PayPal (connector gateway) orders created/captured in `src/lib/billing.functions.ts`; server verifies custom_id=user and amount, then writes `subscriptions.pro_until` with the admin client. Browser can only read its own row. Why: users must not grant themselves Pro.
 - Pro gating: `requirePro` (src/lib/pro.server.ts) runs in every Pro server fn (assistant, bank import); the UI hides behind Pro too but the server check is the real gate. AI assistant: `askAssistant` reads the user's own data via RLS and calls the AI Gateway.
+- Assistant analytics are emitted directly from open/send handlers with fixed suggestion identifiers and no question text; this keeps behavioral measurement free of financial and personal data.
+- Checkout retains a pending order per account only for explicit server-side reconciliation, never as proof of Pro; this helps recover interrupted payments without a second purchase.

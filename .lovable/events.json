@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.spending_assistant_opened": {
+      "event_schema_version": 1,
+      "description": "A Pro member opens the spending assistant.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.spending_question_asked": {
+      "event_schema_version": 1,
+      "description": "A member submits a question to the spending assistant.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "enum": [
+              "typed",
+              "suggestion"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      }
+    },
+    "project.spending_suggestion_used": {
+      "event_schema_version": 1,
+      "description": "A member submits a suggested spending question.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "suggestion": {
+            "enum": [
+              "top_spending",
+              "save_next_month",
+              "month_comparison"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "suggestion"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

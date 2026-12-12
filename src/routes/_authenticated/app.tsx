@@ -11,6 +11,7 @@ import { ProDialog, subscriptionQuery } from "@/components/outlay/pro-dialog";
 import { AssistantDialog } from "@/components/outlay/assistant-dialog";
 import { isPro } from "@/lib/billing";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
 import {
   budgetQuery, CATEGORIES, categoryBudgetsQuery, categoryStatus, expensesQuery, filterExpenses, formatMoney,
   monthlyTotals, recurringQuery, summarizeMonth, toCsv, type Expense,
@@ -111,15 +112,15 @@ function AppPage() {
 
   return (
     <div className="mx-auto min-h-screen max-w-xl bg-background px-5 pb-32">
-      <header className="flex items-center justify-between py-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-5">
         <span className="flex items-center gap-2 text-xl font-semibold tracking-tight">Veylora{pro && <span data-testid="pro-badge" className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">Pro</span>}</span>
-        <div className="flex items-center gap-1">
-          <button onClick={() => setProOpen(true)} aria-label="Veylora Pro" title="Veylora Pro" className={iconBtn}><Crown className="size-5" /></button>
-          <button onClick={proOnly(() => setAskOpen(true))} aria-label="Ask Veylora" title="Ask Veylora" className={iconBtn}><Sparkles className="size-5" /></button>
-          <button onClick={proOnly(() => setImportOpen(true))} aria-label="Import from bank messages" title="Import from bank messages" className={iconBtn}><Inbox className="size-5" /></button>
-          <button onClick={exportCsv} aria-label="Download spreadsheet" title="Download spreadsheet" className={iconBtn}><Download className="size-5" /></button>
-          <button onClick={() => setSettingsOpen(true)} aria-label="Budgets and settings" title="Budgets and settings" className={iconBtn}><SlidersHorizontal className="size-5" /></button>
-          <button onClick={signOut} aria-label="Sign out" title="Sign out" className={iconBtn}><LogOut className="size-5" /></button>
+        <div className="flex max-w-full flex-wrap items-center gap-1">
+          <Button variant="ghost" size="icon" onClick={() => setProOpen(true)} aria-label="Veylora Pro" title="Veylora Pro" className={iconBtn}><Crown className="size-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={proOnly(() => { setAskOpen(true); window.__lovableEvents?.track?.("project.spending_assistant_opened"); })} aria-label="Ask Veylora" title="Ask Veylora" className={iconBtn}><Sparkles className="size-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={proOnly(() => setImportOpen(true))} aria-label="Import from bank messages" title="Import from bank messages" className={iconBtn}><Inbox className="size-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={exportCsv} aria-label="Download spreadsheet" title="Download spreadsheet" className={iconBtn}><Download className="size-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Budgets and settings" title="Budgets and settings" className={iconBtn}><SlidersHorizontal className="size-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sign out" title="Sign out" className={iconBtn}><LogOut className="size-5" /></Button>
         </div>
       </header>
 
@@ -131,7 +132,7 @@ function AppPage() {
 
       <section className="mt-6 text-center">
         <p className="text-sm text-muted-foreground">Spent this month</p>
-        <p className="mt-1 text-6xl font-semibold tracking-tight" data-testid="month-total">{money(s.total)}</p>
+        <p className="mt-1 break-words text-4xl font-semibold sm:text-6xl" data-testid="month-total">{money(s.total)}</p>
         <button onClick={() => setSettingsOpen(true)} className="mt-6 w-full rounded-2xl border border-border p-4 text-left hover:bg-accent">
           {budget > 0 ? (
             <>
@@ -254,7 +255,7 @@ function AppPage() {
       <button
         onClick={() => openExpense(null)}
         aria-label="Add expense"
-        className="fixed bottom-8 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
+        className="fixed bottom-[max(2rem,env(safe-area-inset-bottom))] left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
       >
         <Plus className="size-7" />
       </button>
