@@ -1,13 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, PieChart, Target, Plus } from "lucide-react";
-import logo from "@/assets/outlay-logo.png.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Outlay — See where your money goes" },
+      { title: "Zentra — See where your money goes" },
       { name: "description", content: "A minimalist expense tracker. Add spending, set a monthly budget and see clear statistics by category and month." },
-      { property: "og:title", content: "Outlay — See where your money goes" },
+      { property: "og:title", content: "Zentra — See where your money goes" },
       { property: "og:description", content: "A minimalist expense tracker. Add spending, set a monthly budget and see clear statistics by category and month." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -26,7 +25,7 @@ function Index() {
   return (
     <div className="min-h-screen bg-background">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
-        <img src={logo.url} alt="Outlay" className="logo-mark h-8 w-auto" fetchPriority="high" />
+        <span className="text-2xl font-semibold tracking-tight">Zentra</span>
         <Link to="/app" className="text-sm font-medium hover:underline">Open app</Link>
       </header>
       <main className="mx-auto max-w-5xl px-6">
@@ -54,7 +53,7 @@ function Index() {
           ))}
         </section>
       </main>
-      <footer className="mx-auto max-w-5xl px-6 py-16 text-sm text-muted-foreground">© Outlay</footer>
+      <footer className="mx-auto max-w-5xl px-6 py-16 text-sm text-muted-foreground">© Zentra</footer>
     </div>
   );
 }
