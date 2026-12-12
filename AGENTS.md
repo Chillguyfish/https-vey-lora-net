@@ -37,3 +37,4 @@ use the editor.
 - Expense search/category filter live in the `/app` URL (`q`, `cat`); CSV export is built in the browser by `toCsv` (formula-safe).
 - Bank-message import: `parseBankMessages` server fn (src/lib/import.functions.ts, auth-required) uses the AI Gateway to extract drafts; the browser saves confirmed drafts via RLS. Why: user reviews before anything is written.
 - Pro plan: PayPal (connector gateway) orders created/captured in `src/lib/billing.functions.ts`; server verifies custom_id=user and amount, then writes `subscriptions.pro_until` with the admin client. Browser can only read its own row. Why: users must not grant themselves Pro.
+- Pro gating: `requirePro` (src/lib/pro.server.ts) runs in every Pro server fn (assistant, bank import); the UI hides behind Pro too but the server check is the real gate. AI assistant: `askAssistant` reads the user's own data via RLS and calls the AI Gateway.

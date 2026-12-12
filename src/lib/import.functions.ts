@@ -3,6 +3,7 @@ import { z } from "zod";
 import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CATEGORIES } from "./expenses";
+import { requirePro } from "./pro.server";
 
 const item = z.object({ amount: z.number(), category: z.string(), note: z.string(), spent_on: z.string() });
 
@@ -10,7 +11,8 @@ const item = z.object({ amount: z.number(), category: z.string(), note: z.string
 export const parseBankMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ text: z.string().trim().min(1).max(8000), today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    try { await requirePro(context); } catch { return { expenses: [], error: "Veylora Pro is needed to import bank messages." as string | null }; }
     const schema = {
       type: "object", additionalProperties: false, required: ["expenses"],
       properties: { expenses: { type: "array", items: { type: "object", additionalProperties: false,

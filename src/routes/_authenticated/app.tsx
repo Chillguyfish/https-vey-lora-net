@@ -1,13 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Crown, Download, Inbox, LogOut, Plus, Repeat, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Sparkles, Download, Inbox, LogOut, Plus, Repeat, Search, SlidersHorizontal, X } from "lucide-react";
 import { z } from "zod";
 import { Bar, BarChart, ResponsiveContainer, XAxis } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { ExpenseDialog, SettingsDialog } from "@/components/outlay/dialogs";
 import { ImportDialog } from "@/components/outlay/import-dialog";
-import { ProDialog } from "@/components/outlay/pro-dialog";
+import { ProDialog, subscriptionQuery } from "@/components/outlay/pro-dialog";
+import { AssistantDialog } from "@/components/outlay/assistant-dialog";
+import { isPro } from "@/lib/billing";
 import { Progress } from "@/components/ui/progress";
 import {
   budgetQuery, CATEGORIES, categoryBudgetsQuery, categoryStatus, expensesQuery, filterExpenses, formatMoney,
@@ -32,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/app")({
       context.queryClient.ensureQueryData(budgetQuery),
       context.queryClient.ensureQueryData(categoryBudgetsQuery),
       context.queryClient.ensureQueryData(recurringQuery),
+      context.queryClient.ensureQueryData(subscriptionQuery),
     ]),
   errorComponent: () => <p className="p-10 text-center">Couldn't load your spending. Please refresh.</p>,
   notFoundComponent: () => <p className="p-10 text-center">Not found.</p>,
@@ -63,6 +66,10 @@ function AppPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const { data: proUntil } = useSuspenseQuery(subscriptionQuery);
+  const pro = isPro(proUntil);
+  const proOnly = (open: () => void) => () => (pro ? open() : setProOpen(true));
 
   const s = useMemo(() => summarizeMonth(expenses, month, budget), [expenses, month, budget]);
   const trend = useMemo(() => monthlyTotals(expenses, month, 6), [expenses, month]);
@@ -105,10 +112,11 @@ function AppPage() {
   return (
     <div className="mx-auto min-h-screen max-w-xl bg-background px-5 pb-32">
       <header className="flex items-center justify-between py-5">
-        <span className="text-xl font-semibold tracking-tight">Veylora</span>
+        <span className="flex items-center gap-2 text-xl font-semibold tracking-tight">Veylora{pro && <span data-testid="pro-badge" className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">Pro</span>}</span>
         <div className="flex items-center gap-1">
           <button onClick={() => setProOpen(true)} aria-label="Veylora Pro" title="Veylora Pro" className={iconBtn}><Crown className="size-5" /></button>
-          <button onClick={() => setImportOpen(true)} aria-label="Import from bank messages" title="Import from bank messages" className={iconBtn}><Inbox className="size-5" /></button>
+          <button onClick={proOnly(() => setAskOpen(true))} aria-label="Ask Veylora" title="Ask Veylora" className={iconBtn}><Sparkles className="size-5" /></button>
+          <button onClick={proOnly(() => setImportOpen(true))} aria-label="Import from bank messages" title="Import from bank messages" className={iconBtn}><Inbox className="size-5" /></button>
           <button onClick={exportCsv} aria-label="Download spreadsheet" title="Download spreadsheet" className={iconBtn}><Download className="size-5" /></button>
           <button onClick={() => setSettingsOpen(true)} aria-label="Budgets and settings" title="Budgets and settings" className={iconBtn}><SlidersHorizontal className="size-5" /></button>
           <button onClick={signOut} aria-label="Sign out" title="Sign out" className={iconBtn}><LogOut className="size-5" /></button>
@@ -254,6 +262,7 @@ function AppPage() {
       <ExpenseDialog open={dialogOpen} onOpenChange={setDialogOpen} expense={editing} />
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} currency={currency} />
       <ProDialog open={proOpen} onOpenChange={setProOpen} />
+      <AssistantDialog open={askOpen} onOpenChange={setAskOpen} />
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} budget={budget} currency={currency} categoryBudgets={catBudgets} recurring={recurring} />
     </div>
   );
