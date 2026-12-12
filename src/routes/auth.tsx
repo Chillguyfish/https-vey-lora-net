@@ -7,10 +7,10 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Zentra" },
-      { name: "description", content: "Sign in to Zentra to track your spending." },
-      { property: "og:title", content: "Sign in — Zentra" },
-      { property: "og:description", content: "Sign in to Zentra to track your spending." },
+      { title: "Sign in — Veylora" },
+      { name: "description", content: "Sign in to Veylora to track your spending." },
+      { property: "og:title", content: "Sign in — Veylora" },
+      { property: "og:description", content: "Sign in to Veylora to track your spending." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -42,7 +42,7 @@ function AuthPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-6">
       <div className="w-full max-w-sm text-center">
-        <Link to="/"><span className="text-3xl font-semibold tracking-tight">Zentra</span></Link>
+        <Link to="/"><span className="text-3xl font-semibold tracking-tight">Veylora</span></Link>
         <h1 className="mt-10 text-3xl font-semibold tracking-tight">Welcome</h1>
         <p className="mt-2 text-muted-foreground">Sign in to keep your spending in sync on every device.</p>
         <div className="mt-8 space-y-3">

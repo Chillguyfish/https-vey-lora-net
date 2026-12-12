@@ -15,9 +15,9 @@ import {
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
     meta: [
-      { title: "Zentra — Track your spending" },
+      { title: "Veylora — Track your spending" },
       { name: "description", content: "Add spending, set a monthly budget and see statistics by category and month." },
-      { property: "og:title", content: "Zentra — Track your spending" },
+      { property: "og:title", content: "Veylora — Track your spending" },
       { property: "og:description", content: "Add spending, set a monthly budget and see statistics by category and month." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -101,7 +101,7 @@ function AppPage() {
   return (
     <div className="mx-auto min-h-screen max-w-xl bg-background px-5 pb-32">
       <header className="flex items-center justify-between py-5">
-        <span className="text-xl font-semibold tracking-tight">Zentra</span>
+        <span className="text-xl font-semibold tracking-tight">Veylora</span>
         <div className="flex items-center gap-1">
           <button onClick={exportCsv} aria-label="Download spreadsheet" title="Download spreadsheet" className={iconBtn}><Download className="size-5" /></button>
           <button onClick={() => setSettingsOpen(true)} aria-label="Budgets and settings" title="Budgets and settings" className={iconBtn}><SlidersHorizontal className="size-5" /></button>
