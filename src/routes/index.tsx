@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, PieChart, Target, Plus } from "lucide-react";
+import { Brand } from "@/components/outlay/brand";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -25,17 +27,18 @@ function Index() {
   return (
     <div className="min-h-screen bg-background">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
-        <span className="text-2xl font-semibold tracking-tight">Veylora</span>
-        <Link to="/app" className="text-sm font-medium hover:underline">Open app</Link>
+        <Brand />
+        <Button asChild variant="ghost"><Link to="/app">Open app</Link></Button>
       </header>
       <main className="mx-auto max-w-5xl px-6">
         <section className="py-20 sm:py-32">
           <h1 className="max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight sm:text-7xl">
-            See where your money goes.
+            Veylora
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-            A minimalist expense tracker for your phone. Add spending, set a monthly budget and see clear statistics by category and month.
+          <p className="mt-6 max-w-xl text-2xl text-muted-foreground">
+            Less guesswork. More living.
           </p>
+          <p className="mt-4 max-w-md text-muted-foreground">Your spending, your budget, your next move. All in one place.</p>
           <Link
             to="/app"
             className="mt-10 inline-flex h-14 items-center gap-2 rounded-full bg-primary px-8 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90"

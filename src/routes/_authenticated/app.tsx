@@ -12,6 +12,7 @@ import { AssistantDialog } from "@/components/outlay/assistant-dialog";
 import { isPro } from "@/lib/billing";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
+import { Brand } from "@/components/outlay/brand";
 import {
   budgetQuery, CATEGORIES, categoryBudgetsQuery, categoryStatus, expensesQuery, filterExpenses, formatMoney,
   monthlyTotals, recurringQuery, summarizeMonth, toCsv, type Expense,
@@ -111,20 +112,22 @@ function AppPage() {
   const iconBtn = "rounded-full p-2 hover:bg-accent";
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl bg-background px-5 pb-32">
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-5">
-        <span className="flex items-center gap-2 text-xl font-semibold tracking-tight">Veylora{pro && <span data-testid="pro-badge" className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">Pro</span>}</span>
-        <div className="flex max-w-full flex-wrap items-center gap-1">
+    <div className="mx-auto min-h-dvh max-w-xl bg-background px-5 pb-36 pt-[env(safe-area-inset-top)]">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border py-5">
+        <div className="min-w-0"><Brand /><p className="mt-1 text-xs text-muted-foreground">Less guesswork. More living.</p></div>
+        {pro && <span data-testid="pro-badge" className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-medium">Pro</span>}
+      </header>
+      <nav aria-label="Tracker tools" className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 grid-cols-7 items-center gap-1 rounded-full border border-border bg-card/95 p-2 shadow-lg backdrop-blur-md">
           <Button variant="ghost" size="icon" onClick={() => setProOpen(true)} aria-label="Veylora Pro" title="Veylora Pro" className={iconBtn}><Crown className="size-5" /></Button>
           <Button variant="ghost" size="icon" onClick={proOnly(() => { setAskOpen(true); window.__lovableEvents?.track?.("project.spending_assistant_opened"); })} aria-label="Ask Veylora" title="Ask Veylora" className={iconBtn}><Sparkles className="size-5" /></Button>
           <Button variant="ghost" size="icon" onClick={proOnly(() => setImportOpen(true))} aria-label="Import from bank messages" title="Import from bank messages" className={iconBtn}><Inbox className="size-5" /></Button>
+          <Button size="icon" onClick={() => openExpense(null)} aria-label="Add expense" title="Add expense" className="size-10 justify-self-center rounded-full"><Plus className="size-5" /></Button>
           <Button variant="ghost" size="icon" onClick={exportCsv} aria-label="Download spreadsheet" title="Download spreadsheet" className={iconBtn}><Download className="size-5" /></Button>
           <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Budgets and settings" title="Budgets and settings" className={iconBtn}><SlidersHorizontal className="size-5" /></Button>
           <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sign out" title="Sign out" className={iconBtn}><LogOut className="size-5" /></Button>
-        </div>
-      </header>
+      </nav>
 
-      <div className="flex items-center justify-between">
+      <div className="mt-5 flex items-center justify-between">
         <button aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className={iconBtn}><ChevronLeft className="size-5" /></button>
         <h1 className="text-base font-medium">{monthLabel(month)}</h1>
         <button aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))} className={iconBtn}><ChevronRight className="size-5" /></button>
@@ -251,14 +254,6 @@ function AppPage() {
           </ul>
         )}
       </section>
-
-      <button
-        onClick={() => openExpense(null)}
-        aria-label="Add expense"
-        className="fixed bottom-[max(2rem,env(safe-area-inset-bottom))] left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
-      >
-        <Plus className="size-7" />
-      </button>
 
       <ExpenseDialog open={dialogOpen} onOpenChange={setDialogOpen} expense={editing} />
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} currency={currency} />

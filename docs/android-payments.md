@@ -8,7 +8,7 @@ The project is a hosted web app, not an Android APK. Keep the hosted HTTPS app a
 - A WebView wrapper must support PayPal's external-browser checkout, return navigation, cookies and the authenticated Veylora session. Opening an external browser alone does not transfer the WebView's login. This needs implementation and device testing in the native wrapper, outside this project.
 - Do not assume the JavaScript PayPal checkout supports every embedded browser. Use PayPal's supported native/external-browser integration if the wrapper cannot complete the hosted flow.
 - For Google Play distribution, digital Pro features generally require Google Play Billing unless an applicable alternative-billing program or policy exception applies. The current PayPal checkout is not a Google Play Billing integration.
-- The connected PayPal environment must be switched to a verified live merchant account before collecting real payments. A sandbox client ID only permits test payments.
+- The relinked PayPal connection reports a live environment. Merchant readiness and an actual buyer payment still require verification; no real charge was made during these checks.
 
 ## Required release checks
 

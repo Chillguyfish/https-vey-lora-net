@@ -1,7 +1,7 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { Check, LoaderCircle, RotateCcw, ShieldCheck } from "lucide-react";
+import { Check, Crown, LoaderCircle, RotateCcw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -104,9 +104,9 @@ export function ProDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!confirming) onOpenChange(next); }}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader><DialogTitle>Veylora Pro</DialogTitle><DialogDescription>A clearer picture of your spending.</DialogDescription></DialogHeader>
+        <DialogHeader><Crown className="mb-2 size-8" /><DialogTitle>Veylora Pro</DialogTitle><DialogDescription>Less guesswork. More living.</DialogDescription></DialogHeader>
         <div className="space-y-5">
-          <p className="text-4xl font-semibold">$3<span className="text-base font-normal text-muted-foreground"> / month</span></p>
+          <div className="border-y border-border py-5"><p className="text-5xl font-semibold">$3<span className="text-base font-normal text-muted-foreground"> / month</span></p><p className="mt-2 text-xs text-muted-foreground">One simple price. Your next month, clearer.</p></div>
           <ul className="space-y-3 text-sm">
             <li className="flex items-center gap-2"><Check className="size-4 shrink-0" />Personal spending insights with AI</li>
             <li className="flex items-center gap-2"><Check className="size-4 shrink-0" />Import expenses from bank messages</li>

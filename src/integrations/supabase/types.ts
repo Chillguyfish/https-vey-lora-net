@@ -86,6 +86,31 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_orders: {
+        Row: {
+          capture_id: string | null
+          created_at: string
+          fulfilled_at: string | null
+          order_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          capture_id?: string | null
+          created_at?: string
+          fulfilled_at?: string | null
+          order_id: string
+          user_id: string
+        }
+        Update: {
+          capture_id?: string | null
+          created_at?: string
+          fulfilled_at?: string | null
+          order_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       recurring_expenses: {
         Row: {
           amount: number
@@ -153,6 +178,10 @@ export type Database = {
       apply_recurring_expenses: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      fulfill_pro_payment: {
+        Args: { p_capture_id: string; p_order_id: string; p_user_id: string }
+        Returns: string
       }
     }
     Enums: {

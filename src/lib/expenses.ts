@@ -40,6 +40,16 @@ export const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "SEK", "NOK", "DKK", "PLN
 
 export type Settings = { budget: number; currency: string };
 
+/** Accept decimal comma and common grouped money formats without silently changing their value. */
+export function parseMoneyInput(value: string): number {
+  const input = value.trim().replace(/[\s\u00a0]/g, "");
+  if (!input) return 0;
+  if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(input)) return Number(input.replace(/,/g, ""));
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(input)) return Number(input.replace(/\./g, "").replace(",", "."));
+  if (!/^\d+(?:[.,]\d{1,2})?$/.test(input)) return NaN;
+  return Number(input.replace(",", "."));
+}
+
 export const budgetQuery = queryOptions({
   queryKey: ["budget"],
   queryFn: async (): Promise<Settings> => {

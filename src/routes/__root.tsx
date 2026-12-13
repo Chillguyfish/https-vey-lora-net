@@ -82,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Veylora — See where your money goes" },
       { name: "description", content: "A minimalist expense tracker. Add spending, set a monthly budget and see statistics by category and month." },
       { name: "author", content: "Lovable" },

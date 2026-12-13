@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
+import { Brand } from "@/components/outlay/brand";
+import { Button } from "@/components/ui/button";
+import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -21,10 +24,12 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/app", replace: true });
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) navigate({ to: "/app", replace: true });
+      else setSignedOut(true);
     });
   }, [navigate]);
 
@@ -42,11 +47,11 @@ function AuthPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-6">
       <div className="w-full max-w-sm text-center">
-        <Link to="/"><span className="text-3xl font-semibold tracking-tight">Veylora</span></Link>
+        <Link to="/" aria-label="Veylora home"><Brand /></Link>
         <h1 className="mt-10 text-3xl font-semibold tracking-tight">Welcome</h1>
-        <p className="mt-2 text-muted-foreground">Sign in to keep your spending in sync on every device.</p>
-        <div className="mt-8 space-y-3">
-          <button
+        <p className="mt-2 text-muted-foreground">Less guesswork. More living.</p>
+        {!signedOut ? <p role="status" className="mt-8 text-sm text-muted-foreground">Opening your account…</p> : <div className="mt-8 space-y-3">
+          <Button variant="outline"
             onClick={() => signIn("google")}
             disabled={busy !== null}
             className="flex h-12 w-full items-center justify-center gap-3 rounded-full border border-border bg-background font-medium transition-colors hover:bg-accent disabled:opacity-60"
@@ -58,15 +63,16 @@ function AuthPage() {
               <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
             </svg>
             {busy === "google" ? "Opening…" : "Continue with Google"}
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={() => signIn("lovable")}
             disabled={busy !== null}
-            className="flex h-12 w-full items-center justify-center rounded-full bg-primary font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="flex h-12 w-full items-center justify-center gap-3 rounded-full bg-primary font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
+            <LovableMark />
             {busy === "lovable" ? "Opening…" : "Continue with Lovable"}
-          </button>
-        </div>
+          </Button>
+        </div>}
       </div>
     </main>
   );

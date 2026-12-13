@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { paypal } from "./paypal.server";
-import { extendProUntil, isCompletedProCapture, PRO_CURRENCY, PRO_PRICE } from "./billing";
+import { isCompletedProCapture, PRO_CURRENCY, PRO_PRICE } from "./billing";
 
 // Creates a PayPal order for one month of Veylora Pro, tied to the signed-in user.
 export const createProOrder = createServerFn({ method: "POST" })
@@ -18,6 +18,9 @@ export const createProOrder = createServerFn({ method: "POST" })
       }),
     });
     if (typeof order.id !== "string") throw new Error("PayPal did not return an order.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("payment_orders").insert({ order_id: order.id, user_id: context.userId });
+    if (error) throw new Error("Couldn't save your checkout. No payment was captured.");
     return { id: order.id };
   });
 
@@ -26,6 +29,9 @@ export const captureProOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ orderId: z.string().regex(/^[A-Z0-9]{5,40}$/) }).parse(d))
   .handler(async ({ data, context }) => {
+    // Authorize the stored order before making any request to the merchant's PayPal account.
+    const { data: owned, error: ownershipError } = await context.supabase.from("payment_orders").select("order_id").eq("order_id", data.orderId).eq("user_id", context.userId).maybeSingle();
+    if (ownershipError || !owned) throw new Error("This checkout doesn't belong to your account.");
     const order = await paypal(`/v2/checkout/orders/${data.orderId}`);
     const unit = order.purchase_units?.[0];
     if (unit?.custom_id !== context.userId || unit?.amount?.value !== PRO_PRICE || unit?.amount?.currency_code !== PRO_CURRENCY)
@@ -37,11 +43,7 @@ export const captureProOrder = createServerFn({ method: "POST" })
     if (done.status !== "COMPLETED" || !isCompletedProCapture(capture)) return { ok: false, proUntil: null as string | null };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: cur, error: readError } = await supabaseAdmin.from("subscriptions").select("pro_until, last_paypal_capture_id").eq("user_id", context.userId).maybeSingle();
-    if (readError) throw new Error("Payment received but checking your subscription failed. Check payment status again.");
-    if (cur && cur.last_paypal_capture_id === capture.id) return { ok: true, proUntil: cur.pro_until as string | null };
-    const proUntil = extendProUntil(cur?.pro_until ?? null).toISOString();
-    const { error } = await supabaseAdmin.from("subscriptions").upsert({ user_id: context.userId, plan: "pro", pro_until: proUntil, last_paypal_capture_id: capture.id, updated_at: new Date().toISOString() });
+    const { data: proUntil, error } = await supabaseAdmin.rpc("fulfill_pro_payment", { p_order_id: data.orderId, p_user_id: context.userId, p_capture_id: capture.id });
     if (error) throw new Error("Payment received but saving failed. Contact us with your PayPal receipt.");
     return { ok: true, proUntil };
   });

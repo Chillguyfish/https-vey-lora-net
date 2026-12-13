@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { monthlyTotals, summarizeMonth, type Expense } from "@/lib/expenses";
+import { monthlyTotals, parseMoneyInput, summarizeMonth, type Expense } from "@/lib/expenses";
 
 const e = (amount: number, category: string, spent_on: string): Expense => ({
   id: Math.random().toString(), amount, category, note: null, spent_on,
 });
 const data = [e(10.1, "Food", "2026-12-01"), e(5.2, "Food", "2026-12-05"), e(40, "Bills", "2026-12-09"), e(99, "Fun", "2026-11-30")];
+
+describe("budget input", () => {
+  it("keeps different budgets instead of forcing one fixed amount", () => {
+    expect(parseMoneyInput("500")).toBe(500);
+    expect(parseMoneyInput("2500")).toBe(2500);
+    expect(parseMoneyInput("1,000")).toBe(1000);
+    expect(parseMoneyInput("1.000,50")).toBe(1000.5);
+    expect(parseMoneyInput("1000,50")).toBe(1000.5);
+    expect(parseMoneyInput("garbage")).toBeNaN();
+  });
+});
 
 describe("summarizeMonth", () => {
   it("totals only the chosen month and ranks categories", () => {

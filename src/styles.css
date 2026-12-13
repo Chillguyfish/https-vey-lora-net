@@ -124,4 +124,13 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+
+  html { scrollbar-width: none; }
+  * { scrollbar-width: none; letter-spacing: 0; }
+  *::-webkit-scrollbar { display: none; }
+  input[type="number"] { appearance: textfield; }
+  input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
 }

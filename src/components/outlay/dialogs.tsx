@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,13 +7,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { parseMoneyInput } from "@/lib/expenses";
 import {
   budgetQuery, CATEGORIES, categoryBudgetsQuery, CURRENCIES, expensesQuery, formatMoney, recurringQuery,
   type Expense, type Recurring,
 } from "@/lib/expenses";
 
 const today = () => new Date().toISOString().slice(0, 10);
-const parseAmount = (v: string) => Number(v.replace(",", ".").trim());
+const parseAmount = parseMoneyInput;
 const pill = (on: boolean) =>
   `rounded-full border px-3.5 py-1.5 text-sm transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`;
 const primaryBtn = "h-12 w-full rounded-full bg-primary font-medium text-primary-foreground disabled:opacity-60";
@@ -124,9 +126,13 @@ export function SettingsDialog({ open, onOpenChange, budget, currency, categoryB
   const [total, setTotal] = useState("");
   const [cur, setCur] = useState(currency);
   const [limits, setLimits] = useState<Record<string, string>>({});
+  const initialized = useRef(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) { initialized.current = false; return; }
+    // A background refetch must never replace the user's unfinished edits.
+    if (initialized.current) return;
+    initialized.current = true;
     setTotal(budget ? String(budget) : "");
     setCur(currency);
     setLimits(Object.fromEntries(CATEGORIES.map((c) => [c, categoryBudgets[c] ? String(categoryBudgets[c]) : ""])));
@@ -135,20 +141,21 @@ export function SettingsDialog({ open, onOpenChange, budget, currency, categoryB
   const save = useMutation({
     mutationFn: async () => {
       const n = total.trim() ? parseAmount(total) : 0;
-      if (!(n >= 0)) throw new Error("amount");
+      if (!Number.isFinite(n) || n < 0 || n > 10_000_000) throw new Error("amount");
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("auth");
-      const { error } = await supabase.from("budgets").upsert({ user_id: u.user.id, monthly_amount: n, currency: cur, updated_at: new Date().toISOString() });
-      if (error) throw error;
       const set: { user_id: string; category: string; amount: number }[] = [];
       const cleared: string[] = [];
       for (const c of CATEGORIES) {
         const v = (limits[c] ?? "").trim();
         if (!v) { cleared.push(c); continue; }
         const a = parseAmount(v);
-        if (!(a > 0)) throw new Error("amount");
+        if (!Number.isFinite(a) || a <= 0 || a > 10_000_000) throw new Error("amount");
         set.push({ user_id: u.user.id, category: c, amount: a });
       }
+      const { data: saved, error } = await supabase.from("budgets").upsert({ user_id: u.user.id, monthly_amount: n, currency: cur, updated_at: new Date().toISOString() }).select("monthly_amount, currency").single();
+      if (error) throw error;
+      qc.setQueryData(budgetQuery.queryKey, { budget: Number(saved.monthly_amount), currency: saved.currency });
       if (set.length) { const r = await supabase.from("category_budgets").upsert(set); if (r.error) throw r.error; }
       if (cleared.length) { const r = await supabase.from("category_budgets").delete().in("category", cleared); if (r.error) throw r.error; }
     },
@@ -158,7 +165,7 @@ export function SettingsDialog({ open, onOpenChange, budget, currency, categoryB
       onOpenChange(false);
       toast.success("Settings saved");
     },
-    onError: (e) => toast.error(e instanceof Error && e.message === "amount" ? "Budgets must be numbers above 0." : "Couldn't save settings."),
+    onError: (e) => toast.error(e instanceof Error && e.message === "amount" ? "Enter a budget from 0 to 10,000,000; category limits must be above 0." : "Couldn't save settings. Your changes are still here."),
   });
 
   const stopRecurring = useMutation({
@@ -188,7 +195,7 @@ export function SettingsDialog({ open, onOpenChange, budget, currency, categoryB
           <div>
             <Label>Category limits</Label>
             <p className="text-xs text-muted-foreground">You'll see a warning at 80% of a limit. Leave empty for no limit.</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
               {CATEGORIES.map((c) => (
                 <label key={c} className="flex items-center gap-2 rounded-xl border border-border px-3 py-1.5">
                   <span className="w-20 shrink-0 text-sm">{c}</span>
@@ -199,7 +206,7 @@ export function SettingsDialog({ open, onOpenChange, budget, currency, categoryB
               ))}
             </div>
           </div>
-          <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? "Saving…" : "Save settings"}</button>
+          <div className="sticky bottom-0 bg-background pt-2"><Button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? "Saving…" : "Save settings"}</Button></div>
         </form>
         <div className="border-t border-border pt-5">
           <h3 className="text-sm font-medium">Monthly expenses</h3>
