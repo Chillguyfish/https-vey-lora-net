@@ -7,3 +7,10 @@
 - [ ] Track assistant opens, questions and suggested prompts
 - [ ] Improve checkout recovery and small-screen layouts
 - [ ] Verify checkout and assistant flows; document APK limitations
+- [ ] Move tracker controls to a centered bottom bar
+- [ ] Hide sign-in actions for signed-in accounts
+- [ ] Add minimalist logo and slogan using uploaded design references
+- [ ] Diagnose and fix budget stuck at 1m
+- [ ] Review security and roles; reconnect PayPal
+- [ ] Improve buy page and replace browser-style scroll controls
+- [ ] Confirm persistent Cloud data and document Android packaging requirements
